@@ -73,7 +73,7 @@ tests/                       # Pytest test suite
 ### Run Tests
 ```bash
 pip install pytest responses
-pytest tests/ -v
+python3 -m pytest tests/ -v
 ```
 
 ### Test Individual Scripts
@@ -122,6 +122,13 @@ gh workflow run update-anthropic-docs.yml -f force_refresh=true
 | 1 | Error |
 | 2 | Partial success / No changes |
 
+## Testing Patterns
+
+- **Subprocess testing gotcha**: `unittest.mock.patch` doesn't work with subprocess calls - mocks apply to parent process only
+- **Solution**: Use `file://` URLs for testing scripts that fetch HTTP content (see `test_stage2_fetch.py`)
+- **Content hashes**: Scripts use raw hex hashes (not `sha256:` prefixed)
+- **Exit code 2**: Means "no changes" for freshness checks, "warnings only" for validation
+
 ## Source Config Format
 
 ```json
@@ -158,6 +165,6 @@ sections: ["API", "Messages"]
   "source": "api-docs",
   "last_updated": "2026-01-26T02:00:00Z",
   "total_files": 76,
-  "files": [{"path": "...", "title": "...", "content_hash": "sha256:..."}]
+  "files": [{"path": "...", "title": "...", "content_hash": "abc123def..."}]
 }
 ```
