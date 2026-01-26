@@ -1,0 +1,26 @@
+{
+  "timestamp": "2026-01-26T06:11:46Z",
+  "input_directory": "/private/var/folders/34/4c9s26g15kq_1j11_37b5w5w0000gn/T/pytest-of-jamesprial/pytest-15/test_validate_batch_ignores_no0/docs",
+  "options": {
+    "check_links": false,
+    "min_length": 0
+  },
+  "summary": {
+    "total_files": 1,
+    "valid_files": 1,
+    "invalid_files": 0,
+    "files_with_warnings": 1,
+    "total_errors": 0,
+    "total_warnings": 1
+  },
+  "files": [
+    {
+      "path": "document.md",
+      "valid": true,
+      "errors": [],
+      "warnings": [
+        "Frontmatter missing 'source_url' field"
+      ]
+    }
+  ]
+}

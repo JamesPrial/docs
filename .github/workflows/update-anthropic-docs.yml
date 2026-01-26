@@ -1,0 +1,235 @@
+name: Update Anthropic Documentation
+
+on:
+  schedule:
+    - cron: '0 2 * * *'  # Daily at 2 AM UTC
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Source to update'
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - api-docs
+          - claude-code
+          - news
+          - research
+      force_refresh:
+        description: 'Force full refresh (ignore cache)'
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-docs-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set matrix based on input
+        id: set-matrix
+        run: |
+          if [ "${{ inputs.source }}" == "all" ] || [ -z "${{ inputs.source }}" ]; then
+            echo 'matrix={"source":["api-docs","claude-code","news","research"]}' >> $GITHUB_OUTPUT
+          else
+            echo 'matrix={"source":["${{ inputs.source }}"]}' >> $GITHUB_OUTPUT
+          fi
+
+  update:
+    needs: discover
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.discover.outputs.matrix) }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: scripts/core/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r scripts/core/requirements.txt
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: cache/
+          key: docs-cache-${{ matrix.source }}-${{ github.run_id }}
+          restore-keys: |
+            docs-cache-${{ matrix.source }}-
+
+      - name: Load source config
+        id: config
+        run: |
+          CONFIG=$(cat scripts/sources/${{ matrix.source }}/config.json)
+          echo "sitemap_url=$(echo $CONFIG | jq -r '.sitemap_url')" >> $GITHUB_OUTPUT
+          echo "url_filter=$(echo $CONFIG | jq -r '.url_filter')" >> $GITHUB_OUTPUT
+          echo "content_type=$(echo $CONFIG | jq -r '.content_type')" >> $GITHUB_OUTPUT
+          echo "output_dir=$(echo $CONFIG | jq -r '.output_dir')" >> $GITHUB_OUTPUT
+          echo "rate_limit=$(echo $CONFIG | jq -r '.rate_limit_seconds // 0.5')" >> $GITHUB_OUTPUT
+
+      # Stage 1: Discover URLs
+      - name: Discover URLs
+        run: |
+          mkdir -p work
+          python scripts/core/discover_sitemap.py \
+            --url "${{ steps.config.outputs.sitemap_url }}" \
+            --output work/urls.json
+
+      - name: Filter URLs
+        run: |
+          python scripts/core/filter_urls.py \
+            --input work/urls.json \
+            --pattern "${{ steps.config.outputs.url_filter }}" \
+            --output work/filtered_urls.json
+
+      # Stage 2: Check freshness
+      - name: Check for changes
+        id: freshness
+        if: inputs.force_refresh != true
+        continue-on-error: true
+        run: |
+          mkdir -p cache/${{ matrix.source }}
+          python scripts/core/check_freshness.py \
+            --urls work/filtered_urls.json \
+            --cache cache/${{ matrix.source }} \
+            --output work/changed_urls.json
+          echo "exit_code=$?" >> $GITHUB_OUTPUT
+
+      - name: Use all URLs if force refresh or first run
+        if: inputs.force_refresh == true || steps.freshness.outputs.exit_code != '0'
+        run: cp work/filtered_urls.json work/changed_urls.json
+
+      # Stage 3: Fetch content
+      - name: Fetch content
+        run: |
+          mkdir -p work/raw
+          python scripts/core/fetch_batch.py \
+            --urls work/changed_urls.json \
+            --output work/raw \
+            --rate-limit ${{ steps.config.outputs.rate_limit }}
+
+      # Stage 4: Clean content
+      - name: Convert HTML to Markdown
+        if: steps.config.outputs.content_type == 'html'
+        run: |
+          mkdir -p work/converted
+          SELECTORS=$(cat scripts/sources/${{ matrix.source }}/config.json | jq '.html_selectors')
+          echo "$SELECTORS" > work/selectors.json
+          python scripts/core/html_to_markdown.py \
+            --input work/raw \
+            --output work/converted \
+            --selectors work/selectors.json
+
+      - name: Copy Markdown files
+        if: steps.config.outputs.content_type == 'markdown'
+        run: |
+          mkdir -p work/converted
+          cp -r work/raw/*.md work/converted/ 2>/dev/null || true
+          find work/raw -name "*.md" -exec cp {} work/converted/ \; 2>/dev/null || true
+
+      - name: Clean Markdown
+        run: |
+          mkdir -p work/clean
+          python scripts/core/clean_markdown.py \
+            --input work/converted \
+            --output work/clean \
+            --base-url "$(dirname ${{ steps.config.outputs.sitemap_url }})"
+
+      - name: Add frontmatter
+        run: |
+          mkdir -p work/final
+          python scripts/core/extract_frontmatter.py \
+            --input work/clean \
+            --output work/final \
+            --source-name "${{ matrix.source }}"
+
+      # Stage 5: Validate
+      - name: Validate content
+        id: validate
+        continue-on-error: true
+        run: |
+          python scripts/core/validate_batch.py \
+            --input work/final \
+            --output work/validation.json
+
+      # Stage 6: Deploy
+      - name: Deploy to docs
+        run: |
+          mkdir -p ${{ steps.config.outputs.output_dir }}
+          rsync -av --delete work/final/ ${{ steps.config.outputs.output_dir }}/
+
+      - name: Generate manifest
+        run: |
+          python scripts/core/generate_manifest.py \
+            --input ${{ steps.config.outputs.output_dir }} \
+            --output ${{ steps.config.outputs.output_dir }}/manifest.json \
+            --source-name "${{ matrix.source }}"
+
+      - name: Save cache
+        uses: actions/cache/save@v4
+        with:
+          path: cache/
+          key: docs-cache-${{ matrix.source }}-${{ github.run_id }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-${{ matrix.source }}
+          path: ${{ steps.config.outputs.output_dir }}
+          retention-days: 7
+
+  commit:
+    needs: update
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifact-downloads
+
+      - name: Merge artifacts into docs
+        run: |
+          for dir in artifact-downloads/docs-*/; do
+            source=$(basename "$dir" | sed 's/docs-//')
+            target="docs/$source"
+            mkdir -p "$target"
+            cp -r "$dir"* "$target/" 2>/dev/null || true
+          done
+
+      - name: Check for changes
+        id: git-check
+        run: |
+          git add docs/
+          if git diff --cached --quiet; then
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+          else
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Commit and push
+        if: steps.git-check.outputs.has_changes == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: update Anthropic documentation ($(date -u '+%Y-%m-%d'))"
+          git push

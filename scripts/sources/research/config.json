@@ -1,0 +1,16 @@
+{
+  "name": "Anthropic Research",
+  "sitemap_url": "https://www.anthropic.com/sitemap.xml",
+  "url_filter": "/research/",
+  "content_type": "html",
+  "html_selectors": {
+    "content": "article, main, .research-content, .paper-content",
+    "title": "h1, .paper-title, .research-title",
+    "date": "time, .publication-date, .date",
+    "authors": ".authors, .author-list, .byline",
+    "remove": "nav, footer, header, .sidebar, .share-buttons, script, style, noscript"
+  },
+  "output_dir": "docs/research",
+  "rate_limit_seconds": 1.0,
+  "description": "Anthropic research papers and publications"
+}

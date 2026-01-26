@@ -1,0 +1,12 @@
+{
+  "name": "Anthropic API Documentation",
+  "sitemap_url": "https://docs.claude.com/sitemap.xml",
+  "url_filter": "/en/api/",
+  "content_type": "markdown",
+  "url_transform": {
+    "append_suffix": ".md"
+  },
+  "output_dir": "docs/api",
+  "rate_limit_seconds": 0.5,
+  "description": "Claude API reference, SDKs, tool use, prompt engineering"
+}

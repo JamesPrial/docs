@@ -1,0 +1,60 @@
+:root {
+  --theme-color: #d97706;
+  --sidebar-width: 280px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.sidebar {
+  background-color: #1a1a2e;
+}
+
+.sidebar-nav {
+  padding-top: 1rem;
+}
+
+.sidebar-nav a {
+  color: #e0e0e0;
+}
+
+.sidebar-nav a:hover,
+.sidebar-nav a.active {
+  color: var(--theme-color);
+}
+
+.markdown-section {
+  max-width: 900px;
+}
+
+.markdown-section code {
+  background-color: #2d2d44;
+  color: #f8f8f2;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.markdown-section pre {
+  background-color: #1e1e30;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+/* Search styling */
+.search input {
+  background-color: #2d2d44;
+  color: #e0e0e0;
+  border: 1px solid #3d3d5c;
+}
+
+.search .matching-post {
+  background-color: #2d2d44;
+  border-bottom: 1px solid #3d3d5c;
+}
+
+/* Frontmatter styling - hide it */
+.markdown-section hr:first-child,
+.markdown-section hr:first-child + * {
+  display: none;
+}

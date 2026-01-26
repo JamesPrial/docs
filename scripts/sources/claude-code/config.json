@@ -1,0 +1,12 @@
+{
+  "name": "Claude Code Documentation",
+  "sitemap_url": "https://docs.claude.com/sitemap.xml",
+  "url_filter": "/en/docs/",
+  "content_type": "markdown",
+  "url_transform": {
+    "append_suffix": ".md"
+  },
+  "output_dir": "docs/claude-code",
+  "rate_limit_seconds": 0.5,
+  "description": "Claude Code CLI documentation"
+}

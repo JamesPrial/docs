@@ -1,0 +1,24 @@
+{
+  "last_updated": "2026-01-26T06:11:46Z",
+  "total_files": 3,
+  "files": [
+    {
+      "path": "file with spaces.md",
+      "title": "Spaces",
+      "content_hash": "sha256:34b02e40cfeb20eb04beef6d9e2d903108f3501bc832d0cdb45f2516421e36e4",
+      "size": 42
+    },
+    {
+      "path": "file-with-dashes.md",
+      "title": "Dashes",
+      "content_hash": "sha256:10fba82f1b903247e53e089f323ec9d398f679ca413ceb921053cf28f7448dba",
+      "size": 42
+    },
+    {
+      "path": "file_with_underscores.md",
+      "title": "Underscores",
+      "content_hash": "sha256:9e40173adbf0a50a35e2d7e59f750f61e468ff81eaee677b56f2232f0c86be51",
+      "size": 52
+    }
+  ]
+}

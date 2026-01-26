@@ -1,0 +1,15 @@
+{
+  "name": "Anthropic News",
+  "sitemap_url": "https://www.anthropic.com/sitemap.xml",
+  "url_filter": "/news/",
+  "content_type": "html",
+  "html_selectors": {
+    "content": "article, main, .post-content",
+    "title": "h1, .post-title",
+    "date": "time, .post-date, .date",
+    "remove": "nav, footer, header, .sidebar, .share-buttons, .newsletter-signup, script, style, noscript"
+  },
+  "output_dir": "docs/news",
+  "rate_limit_seconds": 1.0,
+  "description": "Anthropic blog posts and announcements"
+}

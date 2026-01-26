@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["name", "sitemap_url", "url_filter", "content_type", "output_dir"],
+  "properties": {
+    "name": {"type": "string"},
+    "sitemap_url": {"type": "string", "format": "uri"},
+    "url_filter": {"type": "string"},
+    "content_type": {"enum": ["markdown", "html"]},
+    "url_transform": {
+      "type": "object",
+      "properties": {
+        "append_suffix": {"type": "string"},
+        "remove_prefix": {"type": "string"}
+      }
+    },
+    "html_selectors": {
+      "type": "object",
+      "properties": {
+        "content": {"type": "string"},
+        "title": {"type": "string"},
+        "date": {"type": "string"},
+        "authors": {"type": "string"},
+        "remove": {"type": "string"}
+      }
+    },
+    "output_dir": {"type": "string"},
+    "rate_limit_seconds": {"type": "number", "minimum": 0},
+    "description": {"type": "string"}
+  }
+}
